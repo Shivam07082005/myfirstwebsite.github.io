@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spelling Bee Challenge</title>
+    <!-- Tailwind CSS CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for the quiz */
+        body {
+            font-family: "Inter", sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .quiz-container {
+            background-color: #ffffff;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            max-width: 700px;
+            width: 100%;
+            padding: 30px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .question-text {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .answer-option {
+            background-color: #e2e8f0;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .answer-option:hover:not(.selected) {
+            background-color: #cbd5e1;
+            border-color: #94a3b8;
+        }
+        .answer-option.correct {
+            background-color: #d1fae5; /* Green for correct */
+            border-color: #34d399;
+        }
+        .answer-option.incorrect {
+            background-color: #fee2e2; /* Red for incorrect */
+            border-color: #ef4444;
+        }
+        .answer-option.selected {
+            pointer-events: none; /* Disable further clicks on selected option */
+        }
+        .rationale {
+            font-size: 0.9rem;
+            color: #4a5568;
+            margin-top: 5px;
+            padding-left: 5px; /* Indent rationale slightly */
+        }
+        .hint-box {
+            background-color: #e0f2fe;
+            padding: 12px 20px;
+            border-radius: 10px;
+            border: 1px solid #90cdf4;
+            color: #2b6cb0;
+            font-size: 0.95rem;
+            margin-top: 15px;
+        }
+        .feedback-icon {
+            font-size: 1.2rem;
+            margin-left: 10px;
+        }
+        .feedback-icon.correct-icon {
+            color: #10b981; /* Green checkmark */
+        }
+        .feedback-icon.incorrect-icon {
+            color: #ef4444; /* Red X */
+        }
+        .button-primary {
+            background-color: #4f46e5;
+            color: white;
+            padding: 12px 25px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);
+            border: none;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .button-primary:hover {
+            background-color: #4338ca;
+            transform: translateY(-2px);
+        }
+        .button-primary:disabled {
+            background-color: #9ca3af;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+        .results-screen {
+            text-align: center;
+            padding: 30px;
+        }
+        .results-screen h2 {
+            font-size: 2rem;
+            color: #333;
+            margin-bottom: 15px;
+        }
+        .results-screen p {
+            font-size: 1.2rem;
+            color: #555;
+            margin-bottom: 25px;
+        }
+    </style>
+</head>
+<body>
+    <div id="quiz-app" class="quiz-container">
+        <!-- Quiz content will be rendered here by JavaScript -->
+    </div>
+
+    <script>
+        const quizData = {
+            "questions": [
+                {
+                    "question": "Choose the correct spelling for the word that means 'the customary code of polite behavior in society'.",
+                    "hint": "This word of French origin has a double 't' and a 'que' sound at the end.",
+                    "answerOptions": [
+                        {
+                            "text": "Etiquette",
+                            "rationale": "This spelling correctly follows its French root, using 'qu' for the 'k' sound and ending with 'ette'.",
+                            "isCorrect": true
+                        },
+                        {
+                            "text": "Etiquete",
+                            "rationale": "This spelling is missing the required double 't' that is characteristic of this word.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Ettiquette",
+                            "rationale": "A common error is to double the initial 't' as well as the middle one, but only the middle consonant is doubled.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Etiket",
+                            "rationale": "This represents a phonetic spelling that doesn't follow the traditional French orthography used in English.",
+                            "isCorrect": false
+                        }
+                    ]
+                },
+                {
+                    "question": "Choose the correct spelling for the medical term for severe bleeding.",
+                    "hint": "Think about the two sets of double letters in the British spelling of this medical term.",
+                    "answerOptions": [
+                        {
+                            "text": "Hemorrhage",
+                            "rationale": "This is the correct American English spelling, so it looks very similar but omits the 'a'.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Haemorrhage",
+                            "rationale": "This is the correct British English spelling, featuring the 'ae' vowel combination and a double 'r'.",
+                            "isCorrect": true
+                        },
+                        {
+                            "text": "Haemorrage",
+                            "rationale": "This spelling correctly has 'ae' but incorrectly places the double 'r' after the 'o'.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Hemorhage",
+                            "rationale": "This spelling is missing both the 'a' from the 'ae' digraph and the double 'r'.",
+                            "isCorrect": false
+                        }
+                    ]
+                },
+                {
+                    "question": "Choose the correct spelling for the word meaning 'perfectly clean and tidy'.",
+                    "hint": "This word has a double consonant right in the middle.",
+                    "answerOptions": [
+                        {
+                            "text": "Imaculate",
+                            "rationale": "This common misspelling omits the second 'm', which is necessary.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Immaculate",
+                            "rationale": "The prefix 'im-' (a variant of 'in-') is followed by 'maculate', and the 'm' is correctly doubled.",
+                            "isCorrect": true
+                        },
+                        {
+                            "text": "Immaculet",
+                            "rationale": "The word correctly ends with the '-ate' suffix, not '-et'.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Imacculate",
+                            "rationale": "This spelling incorrectly doubles the 'c' instead of the 'm'.",
+                            "isCorrect": false
+                        }
+                    ]
+                },
+                {
+                    "question": "Choose the correct spelling for 'ornaments made from precious metals and stones'.",
+                    "hint": "The British spelling often adds an extra letter compared to the American version of this word.",
+                    "answerOptions": [
+                        {
+                            "text": "Jewellery",
+                            "rationale": "This is the standard spelling in British English, correctly featuring a double 'l'.",
+                            "isCorrect": true
+                        },
+                        {
+                            "text": "Jewelry",
+                            "rationale": "This is the standard and correct spelling in American English, but not the one commonly used in the UK.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Jewellry",
+                            "rationale": "This spelling incorrectly adds a second 'l' before the 'ry'.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Jewelery",
+                            "rationale": "This spelling omits the double 'l' which is a key feature of the British spelling.",
+                            "isCorrect": false
+                        }
+                    ]
+                },
+                {
+                    "question": "Choose the correct spelling for the term describing a cunning, scheming, and unscrupulous approach, especially in politics.",
+                    "hint": "This word, from a famous Italian's name, has a 'ch' making a 'k' sound and a double 'l'.",
+                    "answerOptions": [
+                        {
+                            "text": "Machiavelian",
+                            "rationale": "This version is missing the second 'l', which is part of the original name.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Macchiavellian",
+                            "rationale": "This spelling incorrectly adds a second 'c'; the 'ch' already creates the 'k' sound.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Machievellian",
+                            "rationale": "The 'ia' vowel combination in the middle is misspelled here as 'ie'.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Machiavellian",
+                            "rationale": "This spelling correctly follows the name of the political philosopher Niccolò Machiavelli.",
+                            "isCorrect": true
+                        }
+                    ]
+                },
+                {
+                    "question": "Choose the correct spelling for a word that means 'gaiety and fun'.",
+                    "hint": "This word comes from 'merry' but changes the 'y' to an 'i' before adding the ending.",
+                    "answerOptions": [
+                        {
+                            "text": "Merriment",
+                            "rationale": "This correctly combines 'merri' (a form of merry) with the suffix '-ment'.",
+                            "isCorrect": true
+                        },
+                        {
+                            "text": "Meriment",
+                            "rationale": "This spelling is missing the double 'r' that comes from the root word 'merry'.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Merryment",
+                            "rationale": "Although derived from 'merry', the spelling rule requires changing the 'y' to an 'i' when adding the suffix.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Merrimant",
+                            "rationale": "The suffix used to form this noun is '-ment', not '-mant'.",
+                            "isCorrect": false
+                        }
+                    ]
+                },
+                {
+                    "question": "Choose the correct spelling for 'excessive interest in or admiration of oneself'.",
+                    "hint": "Remember the figure from Greek mythology; the word has a double 's' before the final suffix.",
+                    "answerOptions": [
+                        {
+                            "text": "Narcisism",
+                            "rationale": "This is a common misspelling that omits the second 's' required before the suffix.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Narsissism",
+                            "rationale": "The 'c' from the root 'Narcissus' is incorrectly replaced with an 's' here.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Narcissism",
+                            "rationale": "This spelling correctly includes 'ss' before adding the '-ism' suffix.",
+                            "isCorrect": true
+                        },
+                        {
+                            "text": "Narcissisim",
+                            "rationale": "The final suffix is '-ism', not '-isim', which is an incorrect formation.",
+                            "isCorrect": false
+                        }
+                    ]
+                },
+                {
+                    "question": "Choose the correct spelling for 'a particular event, or the time at which it takes place'.",
+                    "hint": "Pay close attention to which consonant is doubled and which is single in this word.",
+                    "answerOptions": [
+                        {
+                            "text": "Occasion",
+                            "rationale": "This spelling correctly uses a double 'c' but only a single 's'.",
+                            "isCorrect": true
+                        },
+                        {
+                            "text": "Occassion",
+                            "rationale": "A very common error is to double the 's' as well as the 'c', but the 's' should be single.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Ocassion",
+                            "rationale": "This spelling incorrectly uses a single 'c' and a double 's', which is the reverse of the correct form.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Ocasion",
+                            "rationale": "This spelling is missing the necessary double 'c' at the beginning.",
+                            "isCorrect": false
+                        }
+                    ]
+                },
+                {
+                    "question": "Choose the correct spelling for 'a list of questions used to gather information'.",
+                    "hint": "This word for a set of questions has a double consonant near the end.",
+                    "answerOptions": [
+                        {
+                            "text": "Questionaire",
+                            "rationale": "This common mistake is missing the second 'n' before the '-aire' ending.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Questionnaire",
+                            "rationale": "This spelling correctly includes the double 'n' and the French '-aire' ending.",
+                            "isCorrect": true
+                        },
+                        {
+                            "text": "Questionnare",
+                            "rationale": "The French-derived ending is '-aire', not '-are'.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Questionair",
+                            "rationale": "The word must end with a silent 'e' to be spelled correctly.",
+                            "isCorrect": false
+                        }
+                    ]
+                },
+                {
+                    "question": "Choose the correct spelling for the historical period considered the bridge between the Middle Ages and modern history.",
+                    "hint": "This French word for 'rebirth' has one double consonant in the middle.",
+                    "answerOptions": [
+                        {
+                            "text": "Rennaissance",
+                            "rationale": "A frequent error is to double the 'n' at the beginning of the word, but it should be single.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Renaissence",
+                            "rationale": "The suffix for this word is '-ance', not '-ence'.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Renaisance",
+                            "rationale": "This spelling is missing the required double 's' in the middle of the word.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Renaissance",
+                            "rationale": "This correctly has a single 'n' followed by a double 's' and the '-ance' suffix.",
+                            "isCorrect": true
+                        }
+                    ]
+                },
+                {
+                    "question": "Choose the correct spelling for the word meaning 'in a frantic or highly agitated manner'.",
+                    "hint": "This adverb ends with '-ally' and has a 'c' before it.",
+                    "answerOptions": [
+                        {
+                            "text": "Frenetically",
+                            "rationale": "This spelling correctly forms the adverb from 'frenetic' by adding '-ally'.",
+                            "isCorrect": true
+                        },
+                        {
+                            "text": "Freneticaly",
+                            "rationale": "This spelling incorrectly omits one 'l' from the '-ally' suffix.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Frenettically",
+                            "rationale": "This spelling incorrectly doubles the 't' before the '-ically' ending.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Freneticlly",
+                            "rationale": "This spelling incorrectly places the double 'l' after the 'c' instead of before the 'y'.",
+                            "isCorrect": false
+                        }
+                    ]
+                },
+                {
+                    "question": "Choose the correct spelling for the word meaning 'unable to read or write'.",
+                    "hint": "This word has a double 'l' at the beginning and in the middle.",
+                    "answerOptions": [
+                        {
+                            "text": "Iliterate",
+                            "rationale": "This spelling is missing the first 'l' after the 'i'.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Illitterate",
+                            "rationale": "This spelling incorrectly doubles the 't' in the middle.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Illiterate",
+                            "rationale": "This spelling correctly includes the double 'l' at the beginning and a single 't' in the middle.",
+                            "isCorrect": true
+                        },
+                        {
+                            "text": "Illitrate",
+                            "rationale": "This spelling omits the 'e' before the 'r'.",
+                            "isCorrect": false
+                        }
+                    ]
+                },
+                {
+                    "question": "Choose the correct spelling for the word meaning 'to expose to radiation' or 'to spread out from a center'.",
+                    "hint": "This word has a double 'r' in the middle.",
+                    "answerOptions": [
+                        {
+                            "text": "Iradiate",
+                            "rationale": "This spelling is missing the first 'r' after the 'i'.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Irradate",
+                            "rationale": "This spelling incorrectly omits the 'i' before the 'a'.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Irradiate",
+                            "rationale": "This spelling correctly includes the double 'r' and the '-iate' suffix.",
+                            "isCorrect": true
+                        },
+                        {
+                            "text": "Irradite",
+                            "rationale": "The word correctly ends with '-iate', not '-ite'.",
+                            "isCorrect": false
+                        }
+                    ]
+                },
+                {
+                    "question": "Choose the correct spelling for a member of a legion, especially a foreign legion.",
+                    "hint": "This word has a double 'n' and a silent 'e' at the end.",
+                    "answerOptions": [
+                        {
+                            "text": "Legionaire",
+                            "rationale": "This spelling is missing the second 'n' before the '-aire' ending.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Legionnaire",
+                            "rationale": "This spelling correctly includes the double 'n' and the French '-naire' ending.",
+                            "isCorrect": true
+                        },
+                        {
+                            "text": "Legionnar",
+                            "rationale": "This spelling incorrectly omits the silent 'e' at the end.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Leggionaire",
+                            "rationale": "This spelling incorrectly doubles the 'g' at the beginning.",
+                            "isCorrect": false
+                        }
+                    ]
+                },
+                {
+                    "question": "Choose the correct spelling for 'an indiscriminate and brutal slaughter of people'.",
+                    "hint": "This word has a single 's' and a 'cre' ending.",
+                    "answerOptions": [
+                        {
+                            "text": "Massacare",
+                            "rationale": "This spelling incorrectly uses 'care' instead of 'cre' at the end.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Massaker",
+                            "rationale": "This is a phonetic spelling and does not follow the correct orthography.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Massacre",
+                            "rationale": "This spelling correctly uses a single 's' and ends with '-cre'.",
+                            "isCorrect": true
+                        },
+                        {
+                            "text": "Masacre",
+                            "rationale": "This spelling is missing the second 's' in the middle.",
+                            "isCorrect": false
+                        }
+                    ]
+                },
+                {
+                    "question": "Choose the correct spelling for 'a person whose wealth is estimated at a million or more units of currency'.",
+                    "hint": "This word has a double 'l' and ends with '-aire'.",
+                    "answerOptions": [
+                        {
+                            "text": "Millionaire",
+                            "rationale": "This spelling correctly includes the double 'l' and the French '-aire' ending.",
+                            "isCorrect": true
+                        },
+                        {
+                            "text": "Millionair",
+                            "rationale": "This spelling incorrectly omits the silent 'e' at the end.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Millionarre",
+                            "rationale": "This spelling incorrectly doubles the 'r' and uses '-arre' instead of '-aire'.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Millianaire",
+                            "rationale": "This spelling incorrectly uses 'ia' instead of 'io'.",
+                            "isCorrect": false
+                        }
+                    ]
+                },
+                {
+                    "question": "Choose the correct spelling for 'a dish of beaten eggs cooked in a pan until firm'.",
+                    "hint": "This word has a double 'l' and a double 't' in its common spelling.",
+                    "answerOptions": [
+                        {
+                            "text": "Omelet",
+                            "rationale": "This is the common American English spelling, which omits the second 'l' and 't'.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Omelette",
+                            "rationale": "This is the common British English spelling, correctly featuring a double 'l' and a double 't'.",
+                            "isCorrect": true
+                        },
+                        {
+                            "text": "Ommellete",
+                            "rationale": "This spelling incorrectly doubles the 'm' at the beginning.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Omelett",
+                            "rationale": "This spelling is missing the final 'e'.",
+                            "isCorrect": false
+                        }
+                    ]
+                },
+                {
+                    "question": "Choose the correct spelling for 'relieving pain without dealing with the cause of the condition'.",
+                    "hint": "This word has a double 'l' and an 'ia' in the middle.",
+                    "answerOptions": [
+                        {
+                            "text": "Paliative",
+                            "rationale": "This spelling is missing the first 'l' after the 'a'.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Pallative",
+                            "rationale": "This spelling incorrectly omits the 'i' after the first 'l'.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Palliative",
+                            "rationale": "This spelling correctly includes the double 'l' and the 'ia' combination.",
+                            "isCorrect": true
+                        },
+                        {
+                            "text": "Palletive",
+                            "rationale": "This spelling incorrectly uses 'e' instead of 'i' after the 'l'.",
+                            "isCorrect": false
+                        }
+                    ]
+                },
+                {
+                    "question": "Choose the correct spelling for 'people employed in an organization or engaged in an organized undertaking such as military service'.",
+                    "hint": "This word has a double 'n' and a double 'e'.",
+                    "answerOptions": [
+                        {
+                            "text": "Personel",
+                            "rationale": "This spelling is missing the second 'n' and the second 'e'.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Personnell",
+                            "rationale": "This spelling incorrectly doubles the 'l' at the end.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Personnel",
+                            "rationale": "This spelling correctly includes the double 'n' and the double 'e' at the end.",
+                            "isCorrect": true
+                        },
+                        {
+                            "text": "Personelle",
+                            "rationale": "This spelling incorrectly adds an extra 'l' before the final 'e'.",
+                            "isCorrect": false
+                        }
+                    ]
+                },
+                {
+                    "question": "Choose the correct spelling for 'a sum of money sent, especially by mail, in payment for goods or services'.",
+                    "hint": "This word has a double 't' and a double 'm'.",
+                    "answerOptions": [
+                        {
+                            "text": "Remmitance",
+                            "rationale": "This spelling incorrectly doubles the 'm' but omits the second 't'.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Remitance",
+                            "rationale": "This spelling is missing both the double 'm' and the double 't'.",
+                            "isCorrect": false
+                        },
+                        {
+                            "text": "Remittance",
+                            "rationale": "This spelling correctly includes the double 'm' and the double 't' before the '-ance' suffix.",
+                            "isCorrect": true
+                        },
+                        {
+                            "text": "Remittence",
+                            "rationale": "This spelling incorrectly uses '-ence' instead of '-ance' at the end.",
+                            "isCorrect": false
+                        }
+                    ]
+                }
+            ]
+        };
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answeredCurrentQuestion = false; // Flag to prevent multiple answers per question
+
+        const quizApp = document.getElementById('quiz-app');
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function loadQuestion() {
+            // Clear previous content
+            quizApp.innerHTML = '';
+            answeredCurrentQuestion = false;
+
+            if (currentQuestionIndex >= quizData.questions.length) {
+                showResults();
+                return;
+            }
+
+            const questionData = quizData.questions[currentQuestionIndex];
+
+            // Create question element
+            const questionElement = document.createElement('div');
+            questionElement.className = 'question-text';
+            questionElement.textContent = `${currentQuestionIndex + 1}. ${questionData.question}`;
+            quizApp.appendChild(questionElement);
+
+            // Create container for answer options
+            const optionsContainer = document.createElement('div');
+            optionsContainer.className = 'answer-options-container';
+            quizApp.appendChild(optionsContainer);
+
+            // Shuffle answer options for the current question
+            const shuffledOptions = shuffleArray([...questionData.answerOptions]);
+
+            // Create and append answer options
+            shuffledOptions.forEach(option => {
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'answer-option';
+                optionDiv.innerHTML = `<span>${option.text}</span>`; // Text of the option
+
+                // Add click listener
+                optionDiv.addEventListener('click', () => handleAnswerClick(optionDiv, option));
+                optionsContainer.appendChild(optionDiv);
+
+                // Create and append rationale div (initially hidden)
+                const rationaleDiv = document.createElement('div');
+                rationaleDiv.className = 'rationale hidden';
+                rationaleDiv.textContent = option.rationale;
+                optionDiv.appendChild(rationaleDiv); // Append rationale inside the optionDiv
+            });
+
+            // Create hint box
+            const hintBox = document.createElement('div');
+            hintBox.className = 'hint-box hidden';
+            hintBox.textContent = `Hint: ${questionData.hint}`;
+            quizApp.appendChild(hintBox);
+
+            // Create next button
+            const nextButton = document.createElement('button');
+            nextButton.className = 'button-primary mt-6';
+            nextButton.textContent = 'Next Question';
+            nextButton.disabled = true; // Disabled until an answer is selected
+            nextButton.addEventListener('click', () => {
+                currentQuestionIndex++;
+                loadQuestion();
+            });
+            quizApp.appendChild(nextButton);
+        }
+
+        function handleAnswerClick(selectedOptionDiv, selectedOption) {
+            if (answeredCurrentQuestion) return; // Prevent multiple clicks
+
+            answeredCurrentQuestion = true;
+            const allOptions = quizApp.querySelectorAll('.answer-option');
+            const nextButton = quizApp.querySelector('.button-primary');
+            const hintBox = quizApp.querySelector('.hint-box');
+
+            // Show hint
+            hintBox.classList.remove('hidden');
+
+            allOptions.forEach(optionDiv => {
+                const optionText = optionDiv.querySelector('span').textContent;
+                const correspondingOption = quizData.questions[currentQuestionIndex].answerOptions.find(opt => opt.text === optionText);
+
+                // Show rationale for all options
+                optionDiv.querySelector('.rationale').classList.remove('hidden');
+
+                // Add correct/incorrect styling and icon
+                if (correspondingOption.isCorrect) {
+                    optionDiv.classList.add('correct');
+                    const icon = document.createElement('span');
+                    icon.className = 'feedback-icon correct-icon';
+                    icon.innerHTML = '&#10003;'; // Checkmark
+                    optionDiv.querySelector('span').appendChild(icon);
+                } else {
+                    optionDiv.classList.add('incorrect');
+                    const icon = document.createElement('span');
+                    icon.className = 'feedback-icon incorrect-icon';
+                    icon.innerHTML = '&#10006;'; // X mark
+                    optionDiv.querySelector('span').appendChild(icon);
+                }
+
+                // Disable all options after selection
+                optionDiv.classList.add('selected');
+            });
+
+            // Update score if correct
+            if (selectedOption.isCorrect) {
+                score++;
+            }
+
+            // Enable next button
+            nextButton.disabled = false;
+            if (currentQuestionIndex === quizData.questions.length - 1) {
+                nextButton.textContent = 'Show Results';
+            }
+        }
+
+        function showResults() {
+            quizApp.innerHTML = `
+                <div class="results-screen">
+                    <h2>Quiz Completed!</h2>
+                    <p>You scored ${score} out of ${quizData.questions.length} questions.</p>
+                    <button id="restart-quiz" class="button-primary">Restart Quiz</button>
+                </div>
+            `;
+            document.getElementById('restart-quiz').addEventListener('click', restartQuiz);
+        }
+
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            loadQuestion();
+        }
+
+        // Initialize the quiz when the window loads
+        window.onload = loadQuestion;
+    </script>
+</body>
+</html>
